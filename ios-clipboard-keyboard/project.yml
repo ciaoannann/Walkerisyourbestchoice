@@ -1,0 +1,65 @@
+# 用 XcodeGen 產生 Xcode 專案：brew install xcodegen && xcodegen generate
+# 之後打開 ClipKey.xcodeproj，在兩個 target 的 Signing 選你的 Team 即可。
+name: ClipKey
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_STYLE: Automatic
+    # DEVELOPMENT_TEAM: XXXXXXXXXX
+targets:
+  ClipKey:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.clipkey
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: 剪貼簿鍵盤
+        UILaunchScreen: {}
+        CFBundleDevelopmentRegion: zh-Hant
+    entitlements:
+      path: App/ClipKey.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.clipkey
+    dependencies:
+      - target: ClipKeyboard
+        embed: true
+
+  ClipKeyboard:
+    type: app-extension
+    platform: iOS
+    sources: [Keyboard, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.clipkey.keyboard
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: 剪貼簿鍵盤
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+            PrimaryLanguage: zh-Hant
+            # 必須為 true，才能在使用者開啟「允許完整取用」後讀取剪貼簿與 App Group
+            RequestsOpenAccess: true
+    entitlements:
+      path: Keyboard/ClipKeyboard.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.example.clipkey
