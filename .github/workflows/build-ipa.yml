@@ -1,0 +1,49 @@
+# 自動編譯「剪貼簿鍵盤」未簽名 IPA，下載後用 Seal / SideStore 簽名安裝
+name: Build iOS IPA
+
+on:
+  push:
+    paths:
+      - "ios-clipboard-keyboard/**"
+      - ".github/workflows/build-ipa.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios-clipboard-keyboard
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安裝 XcodeGen
+        run: brew install xcodegen
+
+      - name: 產生 Xcode 專案
+        run: xcodegen generate
+
+      - name: 編譯（不簽名）
+        run: |
+          set -o pipefail
+          xcodebuild -project ClipKey.xcodeproj -target ClipKey \
+            -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 200
+
+      - name: 打包 IPA
+        run: |
+          APP=build/Release-iphoneos/ClipKey.app
+          # 以 ad-hoc 簽名寫入 App Group 權限，讓 Seal / SideStore 重簽時能保留
+          codesign -f -s - --entitlements Keyboard/ClipKeyboard.entitlements "$APP/PlugIns/ClipKeyboard.appex"
+          codesign -f -s - --entitlements App/ClipKey.entitlements "$APP"
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          cd out && zip -qry ClipKey.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClipKey-ipa
+          path: ios-clipboard-keyboard/out/ClipKey.ipa
+          retention-days: 30
